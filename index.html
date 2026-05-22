@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MediTrack Pro — Sistema de Gestión de Salud Estudiantil</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet"/>
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- Main CSS -->
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <!-- ============================================================
+       LOADER DE CARGA
+       Muestra animación mientras carga la app
+  ============================================================ -->
+  <div id="loader" class="loader-overlay">
+    <div class="loader-content">
+      <div class="loader-pulse">
+        <i class="fas fa-heartbeat"></i>
+      </div>
+      <p class="loader-text">Cargando MediTrack Pro<span class="dots">...</span></p>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL DE LOGIN / REGISTRO
+       TODO: Conectar con endpoint de autenticación:
+       POST /api/auth/login  → retorna JWT token
+       POST /api/auth/register → crea usuario nuevo
+       Guardar token en localStorage/sessionStorage
+  ============================================================ -->
+  <div id="auth-modal" class="auth-overlay active">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="auth-logo"><i class="fas fa-shield-heart"></i></div>
+        <h1 class="auth-title">MediTrack<span>Pro</span></h1>
+        <p class="auth-subtitle">Sistema de Atención Estudiantil</p>
+      </div>
+
+      <!-- Tabs Login / Registro -->
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-tab="login">Ingresar</button>
+        <button class="auth-tab" data-tab="register">Registro</button>
+      </div>
+
+      <!-- Formulario Login -->
+      <!-- TODO: fetch('POST /api/auth/login', { email, password }) -->
+      <div id="tab-login" class="auth-form active">
+        <div class="form-group">
+          <label><i class="fas fa-envelope"></i> Correo electrónico</label>
+          <input type="email" id="login-email" placeholder="admin@meditrack.edu" autocomplete="username"/>
+        </div>
+        <div class="form-group">
+          <label><i class="fas fa-lock"></i> Contraseña</label>
+          <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password"/>
+        </div>
+        <div class="form-options">
+          <label class="checkbox-label">
+            <input type="checkbox" id="remember-me"/> Recordarme
+          </label>
+          <a href="#" class="forgot-link">¿Olvidaste tu contraseña?</a>
+        </div>
+        <button id="btn-login" class="auth-btn">
+          <span>Ingresar al Sistema</span>
+          <i class="fas fa-arrow-right"></i>
+        </button>
+        <p class="auth-demo-hint">Demo: admin@meditrack.edu / admin123</p>
+      </div>
+
+      <!-- Formulario Registro -->
+      <!-- TODO: fetch('POST /api/auth/register', { nombre, email, password, rol }) -->
+      <div id="tab-register" class="auth-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label><i class="fas fa-user"></i> Nombre</label>
+            <input type="text" id="reg-nombre" placeholder="Dr. García"/>
+          </div>
+          <div class="form-group">
+            <label><i class="fas fa-user-tag"></i> Rol</label>
+            <select id="reg-rol">
+              <option value="medico">Médico</option>
+              <option value="enfermero">Enfermero/a</option>
+              <option value="admin">Administrador</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label><i class="fas fa-envelope"></i> Correo institucional</label>
+          <input type="email" id="reg-email" placeholder="nombre@institucion.edu"/>
+        </div>
+        <div class="form-group">
+          <label><i class="fas fa-lock"></i> Contraseña</label>
+          <input type="password" id="reg-password" placeholder="Mínimo 8 caracteres"/>
+        </div>
+        <button id="btn-register" class="auth-btn">
+          <span>Crear Cuenta</span>
+          <i class="fas fa-user-plus"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       WRAPPER PRINCIPAL DE LA APP (oculto hasta login)
+  ============================================================ -->
+  <div id="app-wrapper" class="app-wrapper hidden">
+
+    <!-- ============================================================
+         SIDEBAR ADMINISTRATIVO
+         Navegación lateral del sistema de gestión
+    ============================================================ -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-brand">
+          <div class="sidebar-logo"><i class="fas fa-shield-heart"></i></div>
+          <div>
+            <h2 class="brand-name">MediTrack<span>Pro</span></h2>
+            <p class="brand-version">v2.0 — Escolar</p>
+          </div>
+        </div>
+        <button id="sidebar-toggle" class="sidebar-toggle" title="Colapsar menú">
+          <i class="fas fa-chevron-left"></i>
+        </button>
+      </div>
+
+      <div class="sidebar-user">
+        <div class="user-avatar"><i class="fas fa-user-md"></i></div>
+        <div class="user-info">
+          <p class="user-name" id="sidebar-user-name">Dr. Admin</p>
+          <span class="user-badge" id="sidebar-user-role">Administrador</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Principal</div>
+        <a href="#" class="nav-item active" data-section="dashboard">
+          <i class="fas fa-gauge-high"></i>
+          <span>Dashboard</span>
+          <span class="nav-badge live">LIVE</span>
+        </a>
+        <a href="#" class="nav-item" data-section="inventario">
+          <i class="fas fa-pills"></i>
+          <span>Inventario</span>
+          <span class="nav-badge alert" id="low-stock-badge">0</span>
+        </a>
+        <a href="#" class="nav-item" data-section="pacientes">
+          <i class="fas fa-users"></i>
+          <span>Pacientes</span>
+        </a>
+        <a href="#" class="nav-item" data-section="atenciones">
+          <i class="fas fa-notes-medical"></i>
+          <span>Atenciones</span>
+        </a>
+
+        <div class="nav-section-label">Análisis</div>
+        <a href="#" class="nav-item" data-section="reportes">
+          <i class="fas fa-chart-line"></i>
+          <span>Reportes</span>
+        </a>
+        <a href="#" class="nav-item" data-section="alertas">
+          <i class="fas fa-bell"></i>
+          <span>Alertas</span>
+          <span class="nav-badge alert" id="alerts-badge">0</span>
+        </a>
+
+        <div class="nav-section-label">Sistema</div>
+        <a href="#" class="nav-item" data-section="configuracion">
+          <i class="fas fa-gear"></i>
+          <span>Configuración</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="api-status">
+          <span class="status-dot offline"></span>
+          <span class="status-text">API: Sin conectar</span>
+          <!-- TODO: Mostrar estado real del backend aquí -->
+        </div>
+        <button id="btn-logout" class="btn-logout">
+          <i class="fas fa-sign-out-alt"></i>
+          <span>Cerrar sesión</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ============================================================
+         CONTENIDO PRINCIPAL
+    ============================================================ -->
+    <main id="main-content" class="main-content">
+
+      <!-- TOPBAR / NAVBAR -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobile-menu-btn" class="mobile-menu-btn">
+            <i class="fas fa-bars"></i>
+          </button>
+          <div class="breadcrumb">
+            <span id="breadcrumb-text">Dashboard</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <!-- Buscador Global -->
+          <!-- TODO: Conectar con GET /api/search?q={query} -->
+          <div class="topbar-search">
+            <i class="fas fa-magnifying-glass"></i>
+            <input type="text" id="global-search" placeholder="Buscar medicamentos, pacientes..."/>
+            <div id="search-results" class="search-dropdown hidden"></div>
+          </div>
+
+          <div class="topbar-actions">
+            <button class="topbar-btn" title="Notificaciones" id="notif-btn">
+              <i class="fas fa-bell"></i>
+              <span class="topbar-badge" id="notif-count">0</span>
+            </button>
+            <button class="topbar-btn" title="Mensajes">
+              <i class="fas fa-envelope"></i>
+            </button>
+            <div class="topbar-avatar">
+              <i class="fas fa-user-md"></i>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- ============================================================
+           SECCIÓN: DASHBOARD PRINCIPAL
+           TODO: Datos obtenidos desde GET /api/dashboard/stats
+      ============================================================ -->
+      <section id="section-dashboard" class="section active">
+
+        <!-- Hero Banner -->
+        <div class="hero-banner">
+          <div class="hero-text">
+            <p class="hero-eyebrow"><i class="fas fa-circle-check"></i> Sistema activo y operativo</p>
+            <h1 class="hero-title">Panel de Control <br/><span>Médico Estudiantil</span></h1>
+            <p class="hero-desc">Gestiona atenciones, inventario y reportes de salud en tiempo real. Conecta tu backend para datos en vivo.</p>
+            <div class="hero-actions">
+              <button class="hero-btn primary" onclick="navigateTo('inventario')">
+                <i class="fas fa-plus-circle"></i> Nueva Atención
+              </button>
+              <button class="hero-btn secondary" onclick="navigateTo('reportes')">
+                <i class="fas fa-chart-bar"></i> Ver Reportes
+              </button>
+            </div>
+          </div>
+          <div class="hero-visual">
+            <div class="pulse-ring"></div>
+            <div class="pulse-ring delay1"></div>
+            <div class="pulse-ring delay2"></div>
+            <div class="hero-icon"><i class="fas fa-heartbeat"></i></div>
+          </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <!-- TODO: GET /api/dashboard/kpis → { totalPacientes, atencionesHoy, medicamentosStock, alertas } -->
+        <div class="kpi-grid">
+          <div class="kpi-card" data-color="blue">
+            <div class="kpi-icon"><i class="fas fa-users"></i></div>
+            <div class="kpi-info">
+              <p class="kpi-label">Pacientes Registrados</p>
+              <h3 class="kpi-value" id="kpi-pacientes">247</h3>
+              <p class="kpi-delta positive"><i class="fas fa-arrow-trend-up"></i> +12 este mes</p>
+            </div>
+          </div>
+          <div class="kpi-card" data-color="green">
+            <div class="kpi-icon"><i class="fas fa-stethoscope"></i></div>
+            <div class="kpi-info">
+              <p class="kpi-label">Atenciones Hoy</p>
+              <h3 class="kpi-value" id="kpi-atenciones">18</h3>
+              <p class="kpi-delta positive"><i class="fas fa-arrow-trend-up"></i> +3 vs ayer</p>
+            </div>
+          </div>
+          <div class="kpi-card" data-color="teal">
+            <div class="kpi-icon"><i class="fas fa-pills"></i></div>
+            <div class="kpi-info">
+              <p class="kpi-label">Medicamentos en Stock</p>
+              <h3 class="kpi-value" id="kpi-medicamentos">0</h3>
+              <p class="kpi-delta neutral"><i class="fas fa-boxes-stacked"></i> items totales</p>
+            </div>
+          </div>
+          <div class="kpi-card" data-color="red">
+            <div class="kpi-icon"><i class="fas fa-triangle-exclamation"></i></div>
+            <div class="kpi-info">
+              <p class="kpi-label">Alertas de Stock Bajo</p>
+              <h3 class="kpi-value" id="kpi-alertas">0</h3>
+              <p class="kpi-delta negative"><i class="fas fa-exclamation"></i> Requieren atención</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <!-- TODO: GET /api/reportes/atenciones-semana → datos para gráfica -->
+        <div class="charts-row">
+          <div class="chart-card big">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Atenciones por Semana</h3>
+                <p class="chart-sub">Últimos 7 días • Actualización diaria</p>
+              </div>
+              <div class="chart-controls">
+                <button class="chart-btn active" data-period="semana">7D</button>
+                <button class="chart-btn" data-period="mes">1M</button>
+                <button class="chart-btn" data-period="año">1A</button>
+              </div>
+            </div>
+            <canvas id="chart-atenciones"></canvas>
+          </div>
+          <div class="chart-card small">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Stock por Categoría</h3>
+                <p class="chart-sub">Distribución actual</p>
+              </div>
+            </div>
+            <canvas id="chart-stock"></canvas>
+          </div>
+        </div>
+
+        <!-- Recent Activity + Low Stock -->
+        <div class="bottom-row">
+          <!-- Actividad Reciente -->
+          <!-- TODO: GET /api/atenciones/recientes?limit=5 -->
+          <div class="activity-card">
+            <div class="card-header">
+              <h3><i class="fas fa-clock-rotate-left"></i> Actividad Reciente</h3>
+              <button class="btn-link" onclick="navigateTo('atenciones')">Ver todo →</button>
+            </div>
+            <div id="recent-activity" class="activity-list">
+              <!-- Generado dinámicamente por JS -->
+            </div>
+          </div>
+
+          <!-- Alertas de Stock Bajo -->
+          <!-- TODO: GET /api/inventario/bajo-stock → medicamentos con stock < umbral -->
+          <div class="low-stock-card">
+            <div class="card-header">
+              <h3><i class="fas fa-bell"></i> Alertas de Stock</h3>
+              <button class="btn-link" onclick="navigateTo('alertas')">Ver todo →</button>
+            </div>
+            <div id="low-stock-list" class="low-stock-list">
+              <!-- Generado dinámicamente por JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SECCIÓN: INVENTARIO DE MEDICAMENTOS
+           CRUD completo de medicamentos
+           TODO: Conectar endpoints:
+           GET    /api/medicamentos        → listar
+           POST   /api/medicamentos        → crear
+           PUT    /api/medicamentos/:id    → actualizar
+           DELETE /api/medicamentos/:id    → eliminar
+      ============================================================ -->
+      <section id="section-inventario" class="section hidden">
+
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Inventario de Medicamentos</h2>
+            <p class="section-sub">Gestión completa de stock farmacéutico</p>
+          </div>
+          <div class="section-actions">
+            <button class="btn-secondary" id="btn-export">
+              <i class="fas fa-file-export"></i> Exportar
+            </button>
+            <button class="btn-primary" id="btn-add-med">
+              <i class="fas fa-plus"></i> Agregar Medicamento
+            </button>
+          </div>
+        </div>
+
+        <!-- Filtros y Búsqueda -->
+        <!-- TODO: Enviar parámetros al GET /api/medicamentos?categoria=&estado=&q= -->
+        <div class="filter-bar">
+          <div class="search-box">
+            <i class="fas fa-magnifying-glass"></i>
+            <input type="text" id="med-search" placeholder="Buscar por nombre, código, categoría..."/>
+          </div>
+          <div class="filter-chips">
+            <select id="filter-categoria" class="filter-select">
+              <option value="">Todas las categorías</option>
+              <option value="analgésico">Analgésico</option>
+              <option value="antibiótico">Antibiótico</option>
+              <option value="antiinflamatorio">Antiinflamatorio</option>
+              <option value="antihistamínico">Antihistamínico</option>
+              <option value="vitamina">Vitamina / Suplemento</option>
+              <option value="otro">Otro</option>
+            </select>
+            <select id="filter-estado" class="filter-select">
+              <option value="">Todos los estados</option>
+              <option value="normal">Stock Normal</option>
+              <option value="bajo">Stock Bajo</option>
+              <option value="critico">Stock Crítico</option>
+            </select>
+            <button id="btn-reset-filters" class="btn-ghost">
+              <i class="fas fa-rotate-left"></i> Limpiar
+            </button>
+          </div>
+        </div>
+
+        <!-- Cards de Medicamentos (vista tarjetas) -->
+        <div id="med-cards-grid" class="med-cards-grid">
+          <!-- Generado dinámicamente por JS -->
+        </div>
+
+        <!-- Tabla CRUD de Medicamentos -->
+        <div class="table-container">
+          <div class="table-header-bar">
+            <h3 class="table-title">
+              <i class="fas fa-table"></i> Vista de Tabla
+              <span class="table-count" id="table-count">0 registros</span>
+            </h3>
+            <div class="view-toggle">
+              <button class="view-btn active" id="view-cards" title="Vista tarjetas">
+                <i class="fas fa-grip"></i>
+              </button>
+              <button class="view-btn" id="view-table" title="Vista tabla">
+                <i class="fas fa-list"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table id="med-table" class="data-table">
+              <thead>
+                <tr>
+                  <th data-sort="id">#ID <i class="fas fa-sort"></i></th>
+                  <th data-sort="nombre">Medicamento <i class="fas fa-sort"></i></th>
+                  <th data-sort="categoria">Categoría <i class="fas fa-sort"></i></th>
+                  <th data-sort="stock">Stock <i class="fas fa-sort"></i></th>
+                  <th data-sort="precio">Precio <i class="fas fa-sort"></i></th>
+                  <th data-sort="vencimiento">Vencimiento <i class="fas fa-sort"></i></th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="med-tbody">
+                <!-- Generado dinámicamente por JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Paginación -->
+          <!-- TODO: Enviar page y limit al API: GET /api/medicamentos?page=1&limit=10 -->
+          <div class="pagination" id="pagination">
+            <button class="page-btn" id="prev-page"><i class="fas fa-chevron-left"></i></button>
+            <div class="page-numbers" id="page-numbers"></div>
+            <button class="page-btn" id="next-page"><i class="fas fa-chevron-right"></i></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SECCIÓN: PACIENTES
+           TODO: GET /api/pacientes → lista de pacientes
+      ============================================================ -->
+      <section id="section-pacientes" class="section hidden">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Gestión de Pacientes</h2>
+            <p class="section-sub">Registro y seguimiento de estudiantes</p>
+          </div>
+          <button class="btn-primary" id="btn-add-patient">
+            <i class="fas fa-user-plus"></i> Nuevo Paciente
+          </button>
+        </div>
+        <div class="coming-soon-placeholder">
+          <i class="fas fa-users"></i>
+          <h3>Módulo de Pacientes</h3>
+          <p>Conecta tu API backend para mostrar los datos de pacientes registrados.</p>
+          <code class="api-hint">GET /api/pacientes</code>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SECCIÓN: ATENCIONES MÉDICAS
+           TODO: GET /api/atenciones → historial de atenciones
+      ============================================================ -->
+      <section id="section-atenciones" class="section hidden">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Registro de Atenciones</h2>
+            <p class="section-sub">Historial médico estudiantil</p>
+          </div>
+          <button class="btn-primary">
+            <i class="fas fa-plus"></i> Nueva Atención
+          </button>
+        </div>
+        <div class="coming-soon-placeholder">
+          <i class="fas fa-notes-medical"></i>
+          <h3>Módulo de Atenciones</h3>
+          <p>Registra diagnósticos, síntomas y medicamentos entregados por atención.</p>
+          <code class="api-hint">POST /api/atenciones</code>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SECCIÓN: REPORTES ESTADÍSTICOS
+           TODO: GET /api/reportes?tipo=&fechaDesde=&fechaHasta=
+      ============================================================ -->
+      <section id="section-reportes" class="section hidden">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Reportes y Estadísticas</h2>
+            <p class="section-sub">Análisis de datos de salud estudiantil</p>
+          </div>
+          <div class="section-actions">
+            <button class="btn-secondary"><i class="fas fa-file-pdf"></i> Exportar PDF</button>
+            <button class="btn-secondary"><i class="fas fa-file-excel"></i> Excel</button>
+          </div>
+        </div>
+
+        <!-- Filtros de fecha para reportes -->
+        <div class="report-filters">
+          <div class="form-group inline">
+            <label>Desde</label>
+            <input type="date" id="report-from" class="filter-date"/>
+          </div>
+          <div class="form-group inline">
+            <label>Hasta</label>
+            <input type="date" id="report-to" class="filter-date"/>
+          </div>
+          <button class="btn-primary" id="btn-apply-report">
+            <i class="fas fa-filter"></i> Aplicar Filtros
+          </button>
+        </div>
+
+        <div class="charts-row triple">
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3 class="chart-title">Enfermedades Frecuentes</h3>
+              <p class="chart-sub">Top 6 diagnósticos del período</p>
+            </div>
+            <canvas id="chart-enfermedades"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3 class="chart-title">Atenciones por Mes</h3>
+              <p class="chart-sub">Tendencia anual</p>
+            </div>
+            <canvas id="chart-mensual"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3 class="chart-title">Grupos de Edad</h3>
+              <p class="chart-sub">Distribución de pacientes</p>
+            </div>
+            <canvas id="chart-edad"></canvas>
+          </div>
+        </div>
+
+        <!-- Tabla de enfermedades frecuentes -->
+        <!-- TODO: SELECT causa, COUNT(*) as total FROM Atenciones GROUP BY causa ORDER BY total DESC -->
+        <div class="table-container">
+          <div class="table-header-bar">
+            <h3 class="table-title"><i class="fas fa-virus"></i> Diagnósticos Más Frecuentes</h3>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table" id="enfermedades-table">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Diagnóstico / Causa</th>
+                  <th>Total Casos</th>
+                  <th>% del Total</th>
+                  <th>Tendencia</th>
+                </tr>
+              </thead>
+              <tbody id="enfermedades-tbody">
+                <!-- Generado dinámicamente por JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SECCIÓN: ALERTAS DE STOCK
+           TODO: GET /api/inventario/alertas → productos bajo umbral
+      ============================================================ -->
+      <section id="section-alertas" class="section hidden">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Centro de Alertas</h2>
+            <p class="section-sub">Medicamentos que requieren atención inmediata</p>
+          </div>
+          <button class="btn-primary" id="btn-resolve-all">
+            <i class="fas fa-check-double"></i> Marcar Todas como Resueltas
+          </button>
+        </div>
+
+        <div id="alerts-container" class="alerts-container">
+          <!-- Generado dinámicamente por JS -->
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SECCIÓN: CONFIGURACIÓN
+      ============================================================ -->
+      <section id="section-configuracion" class="section hidden">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Configuración del Sistema</h2>
+            <p class="section-sub">Ajustes generales y de conexión</p>
+          </div>
+        </div>
+
+        <div class="config-grid">
+          <div class="config-card">
+            <h3><i class="fas fa-database"></i> Conexión a Base de Datos</h3>
+            <p>Configura la conexión a tu servidor MySQL o PostgreSQL.</p>
+            <!-- TODO: Zona preparada para configurar la conexión a la BD -->
+            <div class="form-group">
+              <label>Host del Servidor</label>
+              <input type="text" placeholder="localhost" class="config-input"/>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Puerto</label>
+                <input type="text" placeholder="3306" class="config-input"/>
+              </div>
+              <div class="form-group">
+                <label>Base de Datos</label>
+                <input type="text" placeholder="meditrack_db" class="config-input"/>
+              </div>
+            </div>
+            <button class="btn-primary"><i class="fas fa-plug"></i> Probar Conexión</button>
+          </div>
+
+          <div class="config-card">
+            <h3><i class="fas fa-server"></i> Configuración de API</h3>
+            <p>URL base para conectar el frontend con tu backend.</p>
+            <!-- TODO: Endpoint base del backend Node.js / PHP / Laravel -->
+            <div class="form-group">
+              <label>URL Base del API</label>
+              <input type="text" id="api-base-url" placeholder="http://localhost:3000/api" class="config-input"/>
+            </div>
+            <div class="form-group">
+              <label>Token de Autenticación (JWT)</label>
+              <input type="text" placeholder="eyJhbGci..." class="config-input" readonly/>
+            </div>
+            <button class="btn-secondary" onclick="checkApiStatus()">
+              <i class="fas fa-wifi"></i> Verificar Conexión API
+            </button>
+          </div>
+
+          <div class="config-card">
+            <h3><i class="fas fa-bell"></i> Configuración de Alertas</h3>
+            <p>Define los umbrales para alertas de stock.</p>
+            <div class="form-group">
+              <label>Stock Mínimo (alerta crítica)</label>
+              <input type="number" value="5" class="config-input" id="config-stock-critico"/>
+            </div>
+            <div class="form-group">
+              <label>Stock Bajo (alerta preventiva)</label>
+              <input type="number" value="15" class="config-input" id="config-stock-bajo"/>
+            </div>
+            <button class="btn-primary" id="btn-save-config">
+              <i class="fas fa-floppy-disk"></i> Guardar Configuración
+            </button>
+          </div>
+
+          <div class="config-card">
+            <h3><i class="fas fa-circle-info"></i> Información del Sistema</h3>
+            <p>Estado actual del sistema y almacenamiento.</p>
+            <div class="info-list">
+              <div class="info-row">
+                <span>Versión</span><strong>2.0.0</strong>
+              </div>
+              <div class="info-row">
+                <span>Almacenamiento</span><strong>LocalStorage (Demo)</strong>
+              </div>
+              <div class="info-row">
+                <span>Backend</span><strong>Sin conectar</strong>
+              </div>
+              <div class="info-row">
+                <span>Base de Datos</span><strong>Sin conectar</strong>
+              </div>
+            </div>
+            <button class="btn-danger" id="btn-clear-data">
+              <i class="fas fa-trash"></i> Limpiar Datos Demo
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main><!-- /main-content -->
+  </div><!-- /app-wrapper -->
+
+  <!-- ============================================================
+       MODAL: AGREGAR / EDITAR MEDICAMENTO
+       TODO: POST /api/medicamentos   → crear
+       TODO: PUT  /api/medicamentos/:id → editar
+  ============================================================ -->
+  <div id="med-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title"><i class="fas fa-pills"></i> Agregar Medicamento</h3>
+        <button class="modal-close" id="modal-close"><i class="fas fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="med-id"/>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nombre del Medicamento *</label>
+            <input type="text" id="med-nombre" placeholder="ej. Paracetamol 500mg"/>
+          </div>
+          <div class="form-group">
+            <label>Código / SKU</label>
+            <input type="text" id="med-codigo" placeholder="MED-001"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Categoría *</label>
+            <select id="med-categoria">
+              <option value="analgésico">Analgésico</option>
+              <option value="antibiótico">Antibiótico</option>
+              <option value="antiinflamatorio">Antiinflamatorio</option>
+              <option value="antihistamínico">Antihistamínico</option>
+              <option value="vitamina">Vitamina / Suplemento</option>
+              <option value="otro">Otro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Unidad</label>
+            <select id="med-unidad">
+              <option value="comprimidos">Comprimidos</option>
+              <option value="cápsulas">Cápsulas</option>
+              <option value="ml">ml (líquido)</option>
+              <option value="sobres">Sobres</option>
+              <option value="ampollas">Ampollas</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Stock Actual *</label>
+            <input type="number" id="med-stock" placeholder="0" min="0"/>
+          </div>
+          <div class="form-group">
+            <label>Stock Mínimo</label>
+            <input type="number" id="med-stock-min" placeholder="10" min="0"/>
+          </div>
+          <div class="form-group">
+            <label>Precio Unitario (S/)</label>
+            <input type="number" id="med-precio" placeholder="0.00" step="0.01" min="0"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Fecha de Vencimiento</label>
+            <input type="date" id="med-vencimiento"/>
+          </div>
+          <div class="form-group">
+            <label>Proveedor</label>
+            <input type="text" id="med-proveedor" placeholder="Farmacéutica S.A."/>
+          </div>
+        </div>
+        <div class="form-group full">
+          <label>Descripción / Observaciones</label>
+          <textarea id="med-descripcion" placeholder="Usos, contraindicaciones, notas importantes..." rows="3"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-ghost" id="modal-cancel">Cancelar</button>
+        <button class="btn-primary" id="modal-save">
+          <i class="fas fa-floppy-disk"></i>
+          <span id="modal-save-text">Guardar Medicamento</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL: CONFIRMAR ELIMINAR
+  ============================================================ -->
+  <div id="delete-modal" class="modal-overlay hidden">
+    <div class="modal-card small">
+      <div class="modal-header danger">
+        <h3><i class="fas fa-triangle-exclamation"></i> Confirmar Eliminación</h3>
+        <button class="modal-close" id="delete-modal-close"><i class="fas fa-xmark"></i></button>
+      </div>
+      <div class="modal-body center">
+        <p>¿Estás seguro de eliminar <strong id="delete-med-name"></strong>?</p>
+        <p class="text-muted">Esta acción no se puede deshacer.</p>
+        <!-- TODO: DELETE /api/medicamentos/:id -->
+      </div>
+      <div class="modal-footer">
+        <button class="btn-ghost" id="delete-cancel">Cancelar</button>
+        <button class="btn-danger" id="delete-confirm">
+          <i class="fas fa-trash"></i> Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATIONS -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Main JavaScript -->
+  <script src="script.js"></script>
+</body>
+</html>
